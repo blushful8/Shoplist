@@ -1,8 +1,15 @@
 package com.help.app.shoplist.presentation.vm
 
-import androidx.lifecycle.SavedStateHandle
+import com.help.app.shoplist.domain.ChatRepository
+import com.help.app.shoplist.domain.usecase.ApplyVoiceCommandUseCase
+import com.help.app.shoplist.domain.usecase.LoginChatUseCase
+import com.help.app.shoplist.domain.usecase.GetChatModelsUseCase
+import com.help.app.shoplist.domain.usecase.SelectChatModelUseCase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.SavedStateHandle
 import com.help.app.shoplist.domain.HistoryRepository
 import com.help.app.shoplist.domain.ShopRepository
 import com.help.app.shoplist.domain.model.HistoryItemInfo
@@ -20,6 +27,11 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ShopListViewModel @Inject constructor(
+    private val chatRepository: ChatRepository,
+    private val loginChatUseCase: LoginChatUseCase,
+    private val getChatModelsUseCase: GetChatModelsUseCase,
+    private val selectChatModelUseCase: SelectChatModelUseCase,
+    private val applyVoiceCommandUseCase: ApplyVoiceCommandUseCase,
     private val savedStateHandle: SavedStateHandle,
     repository: ShopRepository,
     historyRepository: HistoryRepository,
@@ -27,6 +39,43 @@ class ShopListViewModel @Inject constructor(
     private val removeShopItemUseCase: RemoveShopItemUseCase,
     private val updateShopItemUseCase: UpdateShopItemUseCase
 ) : ViewModel() {
+    val isSignedIn get() = chatRepository.account != null
+    val selectedModel get() = chatRepository.selectedModel
+    val lastRequest get() = chatRepository.lastRequest
+
+    fun setForeground(isForeground: Boolean) = chatRepository.setForeground(isForeground)
+    fun cancelLogin() = chatRepository.cancelLogin()
+    fun login() = runVoiceTask { loginChatUseCase() }
+    suspend fun models() = getChatModelsUseCase()
+    fun selectModel(slug: String) = selectChatModelUseCase(slug)
+
+    val offerSystem = MutableStateFlow(false)
+    val startSystem = MutableStateFlow(false)
+    val busy = MutableStateFlow(false)
+    val message = MutableStateFlow<String?>(null)
+
+    private fun runVoiceTask(action: suspend () -> String) {
+        if (busy.value) return
+        busy.value = true
+        viewModelScope.launch {
+            try {
+                message.value = action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                message.value = if (failure is java.net.UnknownHostException) {
+                    "Не вдалося знайти сервер OpenAI. Перевірте доступ Shoplist до інтернету та повторіть вхід."
+                } else "${chatRepository.stage} · ${failure.javaClass.simpleName}"
+                android.util.Log.w("ShoplistVoice", message.value.orEmpty())
+            } finally {
+                busy.value = false
+            }
+        }
+    }
+
+    fun addSpokenItems(text: String) = runVoiceTask {
+        applyVoiceCommandUseCase(text, itemsNeedToShop.value)
+    }
     companion object {
         private const val PRODUCT_KEY = "product_details"
         private const val CATEGORY_KEY = "category_details"

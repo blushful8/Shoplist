@@ -6,6 +6,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -34,6 +34,16 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import com.help.app.shoplist.core.ui.theme.AddShopButtonColor
+import com.help.app.shoplist.core.ui.theme.ShoplistTheme
 import com.help.app.shoplist.R
 import com.help.app.shoplist.domain.model.HistoryItemInfo
 import com.help.app.shoplist.domain.model.NewShopItemDetails
@@ -48,6 +58,10 @@ fun ShopScreen(
     modifier: Modifier = Modifier,
     shopItemInfos: List<ShopItemInfo> = emptyList(),
     historyItems: List<HistoryItemInfo> = emptyList(),
+    voiceConsent: @Composable () -> Unit = {},
+    voiceActive: Boolean = false,
+    onVoiceClick: () -> Unit = {},
+    onSettingsClick: () -> Unit = {},
     onAddNewProduct: () -> Unit = {},
     onDeleteBoughtProducts: (shopItemInfos: List<ShopItemInfo>) -> Unit = {},
     onUpdateProductInfo: (shopItemInfo: ShopItemInfo) -> Unit = {},
@@ -96,70 +110,72 @@ fun ShopScreen(
         }
 
 
-        var bottomBoxCoordinates by remember {
-            mutableStateOf<LayoutCoordinates?>(null)
-        }
-        Box(
+//        var bottomBoxCoordinates by remember {
+//            mutableStateOf<LayoutCoordinates?>(null)
+//        }
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 10.dp)
-                .onGloballyPositioned { layoutCoordinates ->
-                    bottomBoxCoordinates = layoutCoordinates
-                }
+//                .onGloballyPositioned { layoutCoordinates ->
+//                    bottomBoxCoordinates = layoutCoordinates
+//                }
         ) {
-            var lazyColumnRect by remember {
-                mutableStateOf(
-                    Rect(
-                        Offset.Zero,
-                        Size(0f, 0f)
-                    )
-                )
-            }
-            var bottomRowRect by remember {
-                mutableStateOf(
-                    Rect(
-                        Offset.Zero,
-                        Size(0f, 0f)
-                    )
-                )
-            }
+//            var lazyColumnRect by remember {
+//                mutableStateOf(
+//                    Rect(
+//                        Offset.Zero,
+//                        Size(0f, 0f)
+//                    )
+//                )
+//            }
+//            var bottomRowRect by remember {
+//                mutableStateOf(
+//                    Rect(
+//                        Offset.Zero,
+//                        Size(0f, 0f)
+//                    )
+//                )
+//            }
 
 
             val listState = rememberLazyListState()
-            var lastVisibleIndex by remember {
-                mutableIntStateOf(-1)
-            }
+//            var lastVisibleIndex by remember {
+//                mutableIntStateOf(-1)
+//            }
 
-            LaunchedEffect(listState) {
-                snapshotFlow {
-                    listState.layoutInfo.visibleItemsInfo.lastOrNull()?.let { lastVisibleItem ->
-                        val top = lazyColumnRect.top + lastVisibleItem.offset
-
-                        Rect(
-                            left = lazyColumnRect.left,
-                            top = top,
-                            right = lazyColumnRect.right,
-                            bottom = top + lastVisibleItem.size
-                        ) to lastVisibleItem.index
-                    }
-                }.collect { result ->
-                    result?.let { (lastVisibleItemRect, index) ->
-
-                        if (lastVisibleItemRect.overlaps(bottomRowRect)) {
-                            lastVisibleIndex = index
-                        } else if (lastVisibleIndex != -1)
-                            lastVisibleIndex = -1
-                    }
-                }
-            }
+//            LaunchedEffect(listState) {
+//                snapshotFlow {
+//                    listState.layoutInfo.visibleItemsInfo.lastOrNull()?.let { lastVisibleItem ->
+//                        val top = lazyColumnRect.top + lastVisibleItem.offset
+//
+//                        Rect(
+//                            left = lazyColumnRect.left,
+//                            top = top,
+//                            right = lazyColumnRect.right,
+//                            bottom = top + lastVisibleItem.size
+//                        ) to lastVisibleItem.index
+//                    }
+//                }.collect { result ->
+//                    result?.let { (lastVisibleItemRect, index) ->
+//
+//                        if (lastVisibleItemRect.overlaps(bottomRowRect)) {
+//                            lastVisibleIndex = index
+//                        } else if (lastVisibleIndex != -1)
+//                            lastVisibleIndex = -1
+//                    }
+//                }
+//            }
 
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
+                    .weight(1f)
                     .padding(vertical = 5.dp)
-                    .onGloballyPositioned {
-                        lazyColumnRect = it.boundsInParent()
-                    },
+//                    .onGloballyPositioned {
+//                        lazyColumnRect = it.boundsInParent()
+//                    }
+                ,
                 state = listState,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -167,25 +183,26 @@ fun ShopScreen(
                     items = groupedItems.toList(),
                     key = { _, (categoryName, _) -> categoryName }
                 ) { index, (_, shopItemsList) ->
-                    val paddingValue by animateDpAsState(
-                        if (index == lastVisibleIndex)
-                            150.dp
-                        else 0.dp
-                    )
+//                    val paddingValue by animateDpAsState(
+//                        if (index == lastVisibleIndex)
+//                            285.dp
+//                        else 0.dp
+//                    )
 
                     CategoryCroup(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(
-                                end = paddingValue
-                            )
+//                            .padding(
+//                                end = paddingValue
+//                            )
                             .animateItem(
                                 fadeInSpec = spring(stiffness = Spring.StiffnessVeryLow),
                                 fadeOutSpec = spring(stiffness = Spring.StiffnessVeryLow)
                             )
-                            .onGloballyPositioned { layoutCoordinates ->
-                                bottomBoxCoordinates?.let { layoutCoordinates.localPositionOf(it) }
-                            },
+//                            .onGloballyPositioned { layoutCoordinates ->
+//                                bottomBoxCoordinates?.let { layoutCoordinates.localPositionOf(it) }
+//                            }
+                        ,
                         shopItemList = shopItemsList,
                         onBoughtChange = { isBought, shopItemInfo ->
                             onUpdateProductInfo.invoke(shopItemInfo.copy(productIsBought = isBought))
@@ -194,15 +211,31 @@ fun ShopScreen(
                 }
 
             }
+
             Row(
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .onGloballyPositioned { layoutCoordinates ->
-                        bottomRowRect = layoutCoordinates.boundsInParent()
-                    }
+                    .fillMaxWidth()
+//                    .onGloballyPositioned { layoutCoordinates ->
+//                        bottomRowRect = layoutCoordinates.boundsInParent()
+//                    }
                     .padding(end = 12.dp, bottom = 15.dp),
-                horizontalArrangement = Arrangement.spacedBy(15.dp)
+                horizontalArrangement = Arrangement.SpaceAround
             ) {
+                FloatingActionButton(
+                    onClick = onSettingsClick,
+                    containerColor = AddShopButtonColor,
+                    contentColor = Color.White
+                ) {
+                    Icon(Icons.Default.Settings, "Налаштування ChatGPT")
+                }
+                FloatingActionButton(
+                    onClick = onVoiceClick,
+                    containerColor = AddShopButtonColor,
+                    contentColor = Color.White
+                ) {
+                    if (voiceActive) CircularProgressIndicator(color = Color.White)
+                    else Icon(Icons.Default.Mic, "Голосове додавання")
+                }
                 ShopDeleteButton(onDeleteShopItem = {
                     val boughtItems = shopItemInfos.filter { it.productIsBought }
                     if (boughtItems.isNotEmpty())
@@ -215,6 +248,12 @@ fun ShopScreen(
                 )
             }
 
+        }
+
+        Box(Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = 88.dp)) {
+            voiceConsent()
         }
     }
 }
@@ -259,5 +298,5 @@ private fun FullEmptyShopScreenPreview() {
 @Preview
 @Composable
 private fun EmptyShopScreenPreview() {
-    ShopScreen()
+    ShoplistTheme { ShopScreen() }
 }
